@@ -41,6 +41,38 @@ jobs:
           cp "$SRC/android/app/src/main/AndroidManifest.xml" app/android/app/src/main/AndroidManifest.xml
           cp "$SRC/android/app/src/main/kotlin/com/example/earmark/MainActivity.kt" app/android/app/src/main/kotlin/com/example/earmark/MainActivity.kt
 
+      - name: Compile plugins against a newer Android SDK
+        run: |
+          python3 - <<'PY'
+          import os
+          os.chdir('app/android')
+          if os.path.exists('build.gradle.kts'):
+              name = 'build.gradle.kts'
+              snippet = (
+                  '\nsubprojects {\n'
+                  '    if (!state.executed) {\n'
+                  '        afterEvaluate {\n'
+                  '            extensions.findByName("android")?.withGroovyBuilder { "compileSdkVersion"(36) }\n'
+                  '        }\n'
+                  '    }\n'
+                  '}\n'
+              )
+          else:
+              name = 'build.gradle'
+              snippet = (
+                  '\nsubprojects {\n'
+                  '    if (!project.state.executed) {\n'
+                  '        afterEvaluate { p ->\n'
+                  "            if (p.hasProperty('android')) { p.android.compileSdkVersion 36 }\n"
+                  '        }\n'
+                  '    }\n'
+                  '}\n'
+              )
+          with open(name, 'a') as f:
+              f.write(snippet)
+          print(open(name).read()[-400:])
+          PY
+
       - name: Build release APK
         working-directory: app
         run: |
