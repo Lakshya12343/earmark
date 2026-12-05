@@ -1,0 +1,53 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Find sources (zip or plain files)
+        run: |
+          if ls ./*.zip >/dev/null 2>&1; then
+            mkdir unz
+            unzip -q -o ./*.zip -d unz
+            SRC=$(dirname "$(find unz -name pubspec.yaml | head -1)")
+          else
+            SRC="$PWD"
+          fi
+          echo "SRC=$SRC" >> "$GITHUB_ENV"
+
+      - name: Create Flutter project and overlay Earmark files
+        run: |
+          flutter create --org com.example --project-name earmark --platforms android app
+          cp "$SRC/pubspec.yaml" app/pubspec.yaml
+          rm -rf app/lib app/test
+          cp -r "$SRC/lib" app/lib
+          cp -r "$SRC/test" app/test
+          cp "$SRC/android/app/src/main/AndroidManifest.xml" app/android/app/src/main/AndroidManifest.xml
+          cp "$SRC/android/app/src/main/kotlin/com/example/earmark/MainActivity.kt" app/android/app/src/main/kotlin/com/example/earmark/MainActivity.kt
+
+      - name: Build release APK
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: earmark-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
