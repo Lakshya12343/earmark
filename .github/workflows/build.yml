@@ -38,6 +38,7 @@ jobs:
           rm -rf app/lib app/test
           cp -r "$SRC/lib" app/lib
           cp -r "$SRC/test" app/test
+          cp -r "$SRC/assets" app/assets
           cp "$SRC/android/app/src/main/AndroidManifest.xml" app/android/app/src/main/AndroidManifest.xml
           cp "$SRC/android/app/src/main/kotlin/com/example/earmark/MainActivity.kt" app/android/app/src/main/kotlin/com/example/earmark/MainActivity.kt
 
